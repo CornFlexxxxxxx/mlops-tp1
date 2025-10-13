@@ -1,27 +1,27 @@
 import streamlit as st
-import requests
+import joblib
+import numpy as np
 
-st.title("Prédiction du prix de maison")
+# Load the model
+model = joblib.load('regression.joblib')
 
-size = st.number_input("Taille de la maison (m²)", min_value=0, value=100)
-nb_rooms = st.number_input("Nombre de chambres", min_value=0, value=3)
-garden = st.number_input("Jardin (0 = Non, 1 = Oui)", min_value=0, max_value=1, value=0)
+# Title
+st.title("🏠 House Price Prediction")
+st.write("Enter the house characteristics to get a price prediction")
 
-if st.button("Prédire le prix"):
-    data = {
-        "size": size,
-        "nb_rooms": nb_rooms,
-        "garden": garden
-    }
+# Create input fields (matching the actual features)
+size = st.number_input("Size (in square meters)", min_value=0, value=100, step=10)
+nb_rooms = st.number_input("Number of rooms", min_value=0, value=3, step=1)
+garden = st.number_input("Has a garden? (0 = No, 1 = Yes)", min_value=0, max_value=1, value=0, step=1)
+
+# Predict button
+if st.button("Predict Price"):
+    # Prepare the input (order matters: size, nb_rooms, garden)
+    input_data = np.array([[size, nb_rooms, garden]])
     
-    try:
-        response = requests.post("http://localhost:8000/predict", json=data)
-        
-        if response.status_code == 200:
-            prediction = response.json()["y_pred"]
-            st.write(f"Prix prédit: **{prediction:,.0f} €**")
-        else:
-            st.error("Erreur lors de la prédiction")
-            
-    except requests.exceptions.RequestException:
-        st.error("Impossible de se connecter au serveur de prédiction")
+    # Make prediction
+    prediction = model.predict(input_data)[0]
+    
+    # Display result
+    st.success(f"Predicted Price: €{prediction:,.2f}")
+    st.write(f"For a house with {size}m², {nb_rooms} rooms, {'with' if garden else 'without'} a garden")
